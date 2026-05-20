@@ -6,6 +6,8 @@ import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../../firebase/config'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../../firebase/config'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -15,18 +17,20 @@ export default function Login() {
   const navigate = useNavigate()
 
   const handleLogin = async (e) => {
-    e.preventDefault()
-    try {
-      await signInWithEmailAndPassword(auth, email, password)
-      const role = userRole
-      if (role === 'ceo') navigate('/ceo')
-      else if (role === 'employee') navigate('/employee')
-      else if (role === 'hr') navigate('/hr')
-      else if (role === 'client') navigate('/client')
-    } catch (err) {
-      setError('Login failed. Check email and password.')
-    }
+  e.preventDefault()
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password)
+    // Firestore se role directly fetch karo
+    const snap = await getDoc(doc(db, 'users', result.user.uid))
+    const role = snap.data()?.role
+    if (role === 'ceo') navigate('/ceo')
+    else if (role === 'employee') navigate('/employee')
+    else if (role === 'hr') navigate('/hr')
+    else if (role === 'client') navigate('/client')
+  } catch (err) {
+    setError('Login failed. Check email and password.')
   }
+}
 
   return (
     <div className="min-h-screen bg-dark-800 flex items-center justify-center">
